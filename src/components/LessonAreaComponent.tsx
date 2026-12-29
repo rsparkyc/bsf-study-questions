@@ -143,43 +143,42 @@ const LessonAreaContent: React.FC<LessonDayProps> = ({
         updateSaveStatus(questionId, "unsaved");
 
         // Update local state immediately
-        if (answersData) {
-            // Check if answer exists
-            const existingAnswerIndex = answersData.data.findIndex(
-                (answer) => answer.lessonDayQuestionId === questionId
-            );
+        const currentAnswers = answersData ?? { data: [] };
+        // Check if answer exists
+        const existingAnswerIndex = currentAnswers.data.findIndex(
+            (answer) => answer.lessonDayQuestionId === questionId
+        );
 
-            console.log(`🔵 Existing answer index: ${existingAnswerIndex}`);
+        console.log(`🔵 Existing answer index: ${existingAnswerIndex}`);
 
-            let newData;
-            if (existingAnswerIndex !== -1) {
-                // Update existing answer
-                newData = answersData.data.map((answer) => {
-                    if (answer.lessonDayQuestionId === questionId) {
-                        return { ...answer, answerText };
-                    }
-                    return answer;
-                });
-                console.log(`🔵 Updated existing answer`);
-            } else {
-                // Create new answer entry
-                const newAnswer = {
-                    lessonDayQuestionId: questionId,
-                    answerText,
-                    creationTime: new Date().toISOString(),
-                    lastModifiedTime: new Date().toISOString(),
-                    personId: 0, // This will be set by the server
-                };
-                newData = [...answersData.data, newAnswer];
-                console.log(`🔵 Created new answer`);
-            }
-
-            const newAnswerData = { ...answersData, data: newData };
-            console.log(
-                `🔵 Calling onAnswerChange with ${newData.length} answers`
-            );
-            onAnswerChange(newAnswerData);
+        let newData;
+        if (existingAnswerIndex !== -1) {
+            // Update existing answer
+            newData = currentAnswers.data.map((answer) => {
+                if (answer.lessonDayQuestionId === questionId) {
+                    return { ...answer, answerText };
+                }
+                return answer;
+            });
+            console.log(`🔵 Updated existing answer`);
+        } else {
+            // Create new answer entry
+            const newAnswer = {
+                lessonDayQuestionId: questionId,
+                answerText,
+                creationTime: new Date().toISOString(),
+                lastModifiedTime: new Date().toISOString(),
+                personId: 0, // This will be set by the server
+            };
+            newData = [...currentAnswers.data, newAnswer];
+            console.log(`🔵 Created new answer`);
         }
+
+        const newAnswerData = { ...currentAnswers, data: newData };
+        console.log(
+            `🔵 Calling onAnswerChange with ${newData.length} answers`
+        );
+        onAnswerChange(newAnswerData);
 
         // Debounce the server save
         debouncedSaveToServer(questionId, answerText);

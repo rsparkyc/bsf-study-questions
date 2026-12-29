@@ -20,14 +20,28 @@ import LessonAreaComponent from "./LessonAreaComponent";
 import ModernLeftNav from "./ModernLeftNav";
 import SettingsContext from "../context/SettingsContext";
 
+export const mergeAnswers = (
+    localAnswers: AnswersResponse,
+    serverAnswers: AnswersResponse
+): AnswersResponse => {
+    const answers = new Map<number, AnswersResponse["data"][number]>();
+    serverAnswers.data.forEach((answer) =>
+        answers.set(answer.lessonDayQuestionId, answer)
+    );
+    localAnswers.data.forEach((answer) =>
+        answers.set(answer.lessonDayQuestionId, answer)
+    );
+    return { ...serverAnswers, data: Array.from(answers.values()) };
+};
+
 const LessonContainer: React.FC = () => {
     console.log("🎯 LessonContainer: Component rendering");
     const [lessonData, setLessonData] = useState<
         AllLessonsResponse | undefined
     >();
-    const [answersData, setAnswersData] = useState<
-        AnswersResponse | undefined
-    >();
+    const [answersData, setAnswersData] = useState<AnswersResponse>({
+        data: [],
+    });
     const [scripturesData, setScripturesData] = useState<
         AllScripturesResponse | undefined
     >();
@@ -92,7 +106,11 @@ const LessonContainer: React.FC = () => {
 
             new AnswersRequest(authContext)
                 .makeRequest()
-                .then((a) => !cancelled && setAnswersData(a))
+                .then(
+                    (a) =>
+                        !cancelled &&
+                        setAnswersData((prev) => mergeAnswers(prev, a))
+                )
                 .catch((err) => console.error("Failed to load answers:", err));
 
             // Render from the cached index right away (if any), and refresh
